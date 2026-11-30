@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trophy, Play, BookOpen, Settings, History, PlusCircle } from 'lucide-react';
+import { Trophy, Play, BookOpen, Settings, History, Home } from 'lucide-react';
 
 interface NavbarProps {
   currentView: string;
@@ -27,18 +27,18 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, setCurrentView, act
       {/* Zone 2: 4-5 clean single-line navigation links */}
       <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
         <button 
+          onClick={() => setCurrentView('landing')}
+          className={`hover:text-amber-400 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${currentView === 'landing' ? 'text-amber-400 font-semibold' : ''}`}
+        >
+          <Home className="w-4 h-4" />
+          Home
+        </button>
+        <button 
           onClick={() => setCurrentView('dashboard')}
           className={`hover:text-amber-400 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${currentView === 'dashboard' ? 'text-amber-400 font-semibold' : ''}`}
         >
           <Settings className="w-4 h-4" />
-          Dashboard
-        </button>
-        <button 
-          onClick={() => setCurrentView('games')}
-          className={`hover:text-amber-400 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${currentView === 'games' ? 'text-amber-400 font-semibold' : ''}`}
-        >
-          <PlusCircle className="w-4 h-4" />
-          Game Library
+          Dashboard and Game Library
         </button>
         {activeSessionId && (
           <button 

@@ -384,7 +384,7 @@ export default function App() {
           />
         )}
 
-        {(currentView === 'dashboard' || currentView === 'games') && (
+        {currentView === 'dashboard' && (
           <HostDashboard
             games={games}
             setGames={setGames}
