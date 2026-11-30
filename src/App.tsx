@@ -6,6 +6,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Game, GameSession, Player, GameHistoryRecord, Question } from './types';
 import { getSavedGames, saveGames, getGameHistory, saveGameHistory } from './utils/storage';
+import { getApiUrl, getWsUrl } from './utils/api';
 import { soundManager } from './utils/soundEffects';
 import { Navbar } from './components/Navbar';
 import { LandingPage } from './components/LandingPage';
@@ -34,6 +35,8 @@ export default function App() {
   const [initialPin, setInitialPin] = useState<string | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
+  const [launchError, setLaunchError] = useState<string | null>(null);
+  const [launchingGameId, setLaunchingGameId] = useState<string | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
   const hostTokenRef = useRef<string | null>(null);
@@ -54,8 +57,7 @@ export default function App() {
       wsRef.current.close();
     }
 
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+    const ws = new WebSocket(getWsUrl('/ws'));
     wsRef.current = ws;
 
     ws.onopen = () => {
@@ -203,8 +205,10 @@ export default function App() {
   };
 
   const handleLaunchGame = async (game: Game) => {
+    setLaunchError(null);
+    setLaunchingGameId(game.id);
     try {
-      const res = await fetch('/api/sessions', {
+      const res = await fetch(getApiUrl('/api/sessions'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ game }),
@@ -228,8 +232,13 @@ export default function App() {
           hostToken: data.hostToken,
         }));
       });
-    } catch (err) {
+    } catch (err: any) {
       console.error('Launch error:', err);
+      setLaunchError(
+        err?.message || 'Unable to reach the game server. If using Render free tier, wait ~30 seconds for it to wake up and try again.'
+      );
+    } finally {
+      setLaunchingGameId(null);
     }
   };
 
@@ -385,6 +394,8 @@ export default function App() {
               setCurrentView('editor');
             }}
             onLaunchGame={handleLaunchGame}
+            launchingGameId={launchingGameId}
+            launchError={launchError}
           />
         )}
 

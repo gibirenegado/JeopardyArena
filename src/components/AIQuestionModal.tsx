@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Sparkles, Loader2 } from 'lucide-react';
 import { Game } from '../types';
+import { getApiUrl } from '../utils/api';
 
 interface AIQuestionModalProps {
   onClose: () => void;
@@ -24,7 +25,7 @@ export const AIQuestionModal: React.FC<AIQuestionModalProps> = ({ onClose, onGam
     setError(null);
 
     try {
-      const res = await fetch('/api/ai/generate-questions', {
+      const res = await fetch(getApiUrl('/api/ai/generate-questions'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

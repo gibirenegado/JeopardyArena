@@ -1,7 +1,7 @@
 import express from 'express';
 import http from 'http';
 import crypto from 'crypto';
-import { createServer as createViteServer } from 'vite';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type } from '@google/genai';
@@ -271,14 +271,39 @@ async function startServer() {
 
   app.use(express.json({ limit: '10mb' }));
 
-  // Initialize Gemini AI client for server-side calls
-  const ai = new GoogleGenAI({
-    apiKey: process.env.GEMINI_API_KEY || '',
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
+  const rawCorsOrigins = (process.env.CORS_ORIGIN || '*')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  app.use((req, res, next) => {
+    const requestOrigin = req.headers.origin;
+    if (rawCorsOrigins.includes('*')) {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+    } else if (requestOrigin) {
+      const isAllowed = rawCorsOrigins.some((allowed) => {
+        if (allowed === requestOrigin) return true;
+        if (allowed.includes('*')) {
+          const escaped = allowed.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+          return new RegExp(`^${escaped}$`).test(requestOrigin);
+        }
+        return false;
+      });
+      if (isAllowed) {
+        res.setHeader('Access-Control-Allow-Origin', requestOrigin);
+        res.setHeader('Vary', 'Origin');
+      }
+    }
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    if (req.method === 'OPTIONS') {
+      return res.sendStatus(204);
+    }
+    return next();
+  });
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok' });
   });
 
   // API Route: AI Question Generator
@@ -298,8 +323,17 @@ async function startServer() {
       }
 
       if (!process.env.GEMINI_API_KEY) {
-        return res.status(500).json({ error: 'Gemini API key is not configured. Please add GEMINI_API_KEY in Settings > Secrets.' });
+        return res.status(500).json({ error: 'Gemini API key is not configured. Please add GEMINI_API_KEY in environment variables.' });
       }
+
+      const ai = new GoogleGenAI({
+        apiKey: process.env.GEMINI_API_KEY,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build',
+          },
+        },
+      });
 
       const formatInstruction = answerInQuestionFormat
         ? `- questionText: framed as a classic Jeopardy clue/statement (not a question)
@@ -756,6 +790,7 @@ async function startServer() {
 
   // Vite middleware for development
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
@@ -766,10 +801,17 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (req, res) => {
-      res.sendFile(path.resolve(distPath, 'index.html'));
-    });
+    const indexHtmlPath = path.resolve(distPath, 'index.html');
+    if (fs.existsSync(indexHtmlPath)) {
+      app.use(express.static(distPath));
+      app.get('*', (_req, res) => {
+        res.sendFile(indexHtmlPath);
+      });
+    } else {
+      app.get('/', (_req, res) => {
+        res.json({ service: 'Jeopardy Arena API & WebSocket Server', status: 'ok' });
+      });
+    }
   }
 
   httpServer.listen(PORT, '0.0.0.0', () => {

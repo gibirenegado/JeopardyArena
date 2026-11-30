@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Sparkles, Play, Edit3, Copy, Trash2, Trophy, Users, BookOpen } from 'lucide-react';
+import { Plus, Sparkles, Play, Edit3, Copy, Trash2, Trophy, Users, BookOpen, Loader2 } from 'lucide-react';
 import { Game } from '../types';
 import { AIQuestionModal } from './AIQuestionModal';
 
@@ -9,6 +9,8 @@ interface HostDashboardProps {
   setCurrentView: (view: string) => void;
   onSelectGameToEdit: (game: Game) => void;
   onLaunchGame: (game: Game) => void;
+  launchingGameId?: string | null;
+  launchError?: string | null;
 }
 
 export const HostDashboard: React.FC<HostDashboardProps> = ({
@@ -16,6 +18,8 @@ export const HostDashboard: React.FC<HostDashboardProps> = ({
   setGames,
   onSelectGameToEdit,
   onLaunchGame,
+  launchingGameId,
+  launchError,
 }) => {
   const [showAIModal, setShowAIModal] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -111,6 +115,12 @@ export const HostDashboard: React.FC<HostDashboardProps> = ({
         <div className="space-y-4">
           <h2 className="text-xl font-bold text-white">Saved Games Library</h2>
 
+          {launchError && (
+            <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs">
+              {launchError}
+            </div>
+          )}
+
           {games.length === 0 ? (
             <div className="p-12 text-center rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
               <p className="text-slate-400 text-sm">No saved games found. Create one manually or use AI to generate your first Jeopardy board.</p>
@@ -132,10 +142,20 @@ export const HostDashboard: React.FC<HostDashboardProps> = ({
                   <div className="flex items-center justify-between pt-4 border-t border-slate-800">
                     <button
                       onClick={() => onLaunchGame(game)}
-                      className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition flex items-center gap-1.5 shadow-md shadow-emerald-500/20"
+                      disabled={Boolean(launchingGameId)}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition flex items-center gap-1.5 shadow-md shadow-emerald-500/20 disabled:opacity-60"
                     >
-                      <Play className="w-3.5 h-3.5 fill-current" />
-                      Host Live
+                      {launchingGameId === game.id ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          Starting...
+                        </>
+                      ) : (
+                        <>
+                          <Play className="w-3.5 h-3.5 fill-current" />
+                          Host Live
+                        </>
+                      )}
                     </button>
 
                     <div className="flex items-center gap-1">
