@@ -1,0 +1,6 @@
+{
+  "name": "Jeopardy Arena",
+  "description": "AI-Powered Jeopardy Game Maker and Real-Time Multiplayer Gaming Platform",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

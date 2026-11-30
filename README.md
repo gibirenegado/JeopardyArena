@@ -1,11 +1,38 @@
-<div align="center">
+# Jeopardy Arena
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+**Jeopardy Arena** is a professional, AI-powered Jeopardy game maker and real-time multiplayer gaming platform. Designed for classrooms, corporate seminars, trivia nights, and social events, it delivers a high-octane television game-show experience.
 
-  <h1>Built with AI Studio</h2>
+## Main Features
+- **Host Dashboard & Game Maker**: Create custom categories, questions, Daily Doubles, and Final Jeopardy rounds.
+- **AI Question Generator**: Instantly generate professional trivia boards using Gemini AI (`gemini-4-hydrogen`).
+- **Real-Time Multiplayer Buzzers**: Lightning-fast wireless buzzer system with server-authoritative arbitration.
+- **Individual & Team Modes**: Support for solo competitors or multi-player teams.
+- **Projector & Presentation Mode**: Dedicated fullscreen TV display separate from host controls.
+- **Export & History**: Save game sessions and export scoreboards to Excel or PDF.
+- **PWA Ready**: Installable on Android, iOS, and desktop browsers.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Technology Stack
+- **Frontend**: React 19, Vite, Tailwind CSS v4, Lucide Icons, Framer Motion.
+- **Backend**: Node.js, Express, `@google/genai`.
+- **Storage**: LocalStorage & server session persistence.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Getting Started
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Configure environment variables in `.env`:
+   ```env
+   GEMINI_API_KEY="your_api_key_here"
+   ```
+3. Start development server:
+   ```bash
+   npm run dev
+   ```
+4. Build for production:
+   ```bash
+   npm run build
+   ```
 
-</div>
+## License
+Apache-2.0
