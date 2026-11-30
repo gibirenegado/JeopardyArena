@@ -314,17 +314,17 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({
   const formatTime = (sec: number) => `0:${Math.floor(sec).toString().padStart(2, '0')}`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-4 sm:p-8">
-      <div className="w-full max-w-5xl rounded-3xl bg-slate-950 border-2 border-amber-500/40 shadow-2xl overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-2 sm:p-6 md:p-8 overflow-y-auto">
+      <div className="w-full max-w-5xl max-h-[calc(100dvh-1rem)] sm:max-h-[92vh] rounded-2xl sm:rounded-3xl bg-slate-950 border-2 border-amber-500/40 shadow-2xl overflow-hidden flex flex-col">
         {/* Video Viewport Stage */}
-        <div className="relative aspect-video bg-gradient-to-br from-blue-950 via-slate-950 to-indigo-950 p-8 sm:p-12 flex flex-col justify-between overflow-hidden">
+        <div className="relative flex-1 min-h-0 sm:flex-none sm:aspect-video bg-gradient-to-br from-blue-950 via-slate-950 to-indigo-950 p-4 sm:p-8 md:p-12 flex flex-col justify-between gap-4 overflow-y-auto sm:overflow-hidden">
           {/* Top Video Header */}
-          <div className="flex items-center justify-between z-10">
-            <span className="px-4 py-1.5 rounded-full bg-amber-500 text-slate-950 font-black text-xs uppercase tracking-widest">
+          <div className="flex items-center justify-between gap-2 z-10 shrink-0">
+            <span className="px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-amber-500 text-slate-950 font-black text-[10px] sm:text-xs uppercase tracking-widest whitespace-nowrap">
               {activeScene.badge}
             </span>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-mono text-amber-300/80 uppercase tracking-wider">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[10px] sm:text-xs font-mono text-amber-300/80 uppercase tracking-wider truncate max-w-[140px] sm:max-w-xs">
                 {gameTitle} · Official Rules Video
               </span>
               {!isProjector && onClose && (
@@ -333,7 +333,7 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({
                     stopSpeech();
                     onClose();
                   }}
-                  className="p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white transition"
+                  className="p-1.5 sm:p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white transition shrink-0"
                   title="Close Intro Video"
                 >
                   <X className="w-4 h-4" />
@@ -343,76 +343,76 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({
           </div>
 
           {/* Animated Center Stage */}
-          <div className="my-auto flex flex-col items-center text-center space-y-6 z-10">
+          <div className="my-auto flex flex-col items-center text-center space-y-4 sm:space-y-6 z-10 py-2 sm:py-0">
             {activeScene.id === 0 && (
-              <div className="w-24 h-24 rounded-3xl bg-amber-500 text-slate-950 flex items-center justify-center shadow-2xl shadow-amber-500/40 animate-bounce">
-                <Sparkles className="w-12 h-12" />
+              <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl sm:rounded-3xl bg-amber-500 text-slate-950 flex items-center justify-center shadow-2xl shadow-amber-500/40 animate-bounce">
+                <Sparkles className="w-8 h-8 sm:w-12 sm:h-12" />
               </div>
             )}
 
             {activeScene.id === 1 && (
-              <div className="flex items-center gap-6 animate-pulse">
-                <div className="w-24 h-24 rounded-2xl bg-white text-slate-950 flex items-center justify-center shadow-xl">
-                  <QrCode className="w-16 h-16" />
+              <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 animate-pulse">
+                <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl bg-white text-slate-950 flex items-center justify-center shadow-xl">
+                  <QrCode className="w-10 h-10 sm:w-16 sm:h-16" />
                 </div>
-                <div className="px-6 py-4 rounded-2xl bg-blue-900 border-2 border-amber-400 font-mono text-3xl font-black tracking-widest text-amber-300">
+                <div className="px-4 py-2.5 sm:px-6 sm:py-4 rounded-2xl bg-blue-900 border-2 border-amber-400 font-mono text-xl sm:text-3xl font-black tracking-widest text-amber-300">
                   482 910
                 </div>
               </div>
             )}
 
             {activeScene.id === 2 && (
-              <div className="w-32 h-32 rounded-full bg-gradient-to-tr from-amber-600 to-amber-400 text-slate-950 font-black text-2xl flex flex-col items-center justify-center shadow-2xl shadow-amber-500/50 animate-pulse">
-                <Zap className="w-10 h-10 fill-current" />
+              <div className="w-24 h-24 sm:w-32 sm:h-32 rounded-full bg-gradient-to-tr from-amber-600 to-amber-400 text-slate-950 font-black text-lg sm:text-2xl flex flex-col items-center justify-center shadow-2xl shadow-amber-500/50 animate-pulse">
+                <Zap className="w-7 h-7 sm:w-10 sm:h-10 fill-current" />
                 BUZZ!
               </div>
             )}
 
             {activeScene.id === 3 && (
-              <div className="flex items-center gap-5">
-                <div className="px-6 py-4 rounded-2xl bg-red-950/80 border-2 border-red-400 text-red-200 font-mono text-3xl font-black flex items-center gap-2">
-                  <Clock className="w-8 h-8" />
+              <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-5">
+                <div className="px-4 py-2.5 sm:px-6 sm:py-4 rounded-2xl bg-red-950/80 border-2 border-red-400 text-red-200 font-mono text-xl sm:text-3xl font-black flex items-center gap-2">
+                  <Clock className="w-6 h-6 sm:w-8 sm:h-8" />
                   15s
                 </div>
-                <div className="px-6 py-4 rounded-2xl bg-amber-500/20 border-2 border-amber-400 text-amber-300 font-black text-lg uppercase tracking-wider">
+                <div className="px-4 py-2.5 sm:px-6 sm:py-4 rounded-2xl bg-amber-500/20 border-2 border-amber-400 text-amber-300 font-black text-sm sm:text-lg uppercase tracking-wider">
                   Steal Window Open!
                 </div>
               </div>
             )}
 
             {activeScene.id === 4 && (
-              <div className="flex items-end gap-4">
-                <div className="px-5 py-4 rounded-2xl bg-slate-800 border border-slate-600 text-slate-200 font-black text-sm">
+              <div className="flex flex-wrap items-end justify-center gap-2 sm:gap-4">
+                <div className="px-3 py-2 sm:px-5 sm:py-4 rounded-xl sm:rounded-2xl bg-slate-800 border border-slate-600 text-slate-200 font-black text-xs sm:text-sm">
                   #2 · ₱1,600
                 </div>
-                <div className="px-6 py-6 rounded-2xl bg-amber-500 text-slate-950 font-black text-lg flex items-center gap-2 shadow-xl">
-                  <Trophy className="w-6 h-6" />
+                <div className="px-4 py-3 sm:px-6 sm:py-6 rounded-xl sm:rounded-2xl bg-amber-500 text-slate-950 font-black text-sm sm:text-lg flex items-center gap-1.5 sm:gap-2 shadow-xl">
+                  <Trophy className="w-4 h-4 sm:w-6 sm:h-6" />
                   #1 · ₱3,400
                 </div>
-                <div className="px-5 py-3 rounded-2xl bg-amber-900/60 border border-amber-700 text-amber-200 font-black text-sm">
+                <div className="px-3 py-2 sm:px-5 sm:py-3 rounded-xl sm:rounded-2xl bg-amber-900/60 border border-amber-700 text-amber-200 font-black text-xs sm:text-sm">
                   #3 · ₱1,000
                 </div>
               </div>
             )}
 
-            <div className="max-w-2xl space-y-3">
-              <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">
+            <div className="max-w-2xl space-y-2 sm:space-y-3 px-1">
+              <h2 className="text-2xl sm:text-3xl md:text-5xl font-black text-white tracking-tight leading-tight">
                 {activeScene.title}
               </h2>
-              <p className="text-sm sm:text-lg text-blue-100/85">
+              <p className="text-xs sm:text-base md:text-lg text-blue-100/85 leading-relaxed">
                 {activeScene.subtitle}
               </p>
             </div>
           </div>
 
           {/* Scene Dots */}
-          <div className="flex items-center justify-center gap-2 z-10">
+          <div className="flex items-center justify-center gap-2 z-10 shrink-0">
             {SCENES.map((s, idx) => (
               <button
                 key={s.id}
                 onClick={() => handleJumpToScene(idx)}
                 className={`h-2 rounded-full transition-all ${
-                  sceneIndex === idx ? 'w-10 bg-amber-400' : 'w-2.5 bg-slate-700 hover:bg-slate-500'
+                  sceneIndex === idx ? 'w-8 sm:w-10 bg-amber-400' : 'w-2.5 bg-slate-700 hover:bg-slate-500'
                 }`}
                 title={s.badge}
               />
@@ -421,7 +421,7 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({
         </div>
 
         {/* Video Playback Controls Bar */}
-        <div className="px-6 py-4 bg-slate-900 border-t border-slate-800 space-y-3">
+        <div className="px-4 sm:px-6 py-3 sm:py-4 bg-slate-900 border-t border-slate-800 space-y-2.5 sm:space-y-3 shrink-0">
           {/* Progress Scrubber */}
           <div
             onClick={(e) => {
@@ -451,20 +451,20 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               {!isProjector && (
                 <>
                   <button
                     onClick={handleTogglePlay}
-                    className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition flex items-center gap-1.5"
+                    className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition flex items-center gap-1.5"
                   >
                     {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
                     {playing ? 'Pause' : 'Play'}
                   </button>
                   <button
                     onClick={handleRestart}
-                    className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition flex items-center gap-1.5"
+                    className="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition flex items-center gap-1.5"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     Replay
@@ -476,10 +476,10 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({
               </span>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               <button
                 onClick={handleToggleVoiceOver}
-                className={`px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 ${
+                className={`px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 ${
                   voiceOverOn
                     ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
                     : 'bg-slate-800 text-slate-400 hover:text-white'
@@ -495,7 +495,7 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({
                     stopSpeech();
                     onClose();
                   }}
-                  className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition"
+                  className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition"
                 >
                   Done / Start Playing
                 </button>

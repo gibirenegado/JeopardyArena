@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Plus, Trash2, ArrowLeft, Save, Star, Clock, Repeat } from 'lucide-react';
-import { Game, Category, Question, GameSettings, DEFAULT_GAME_SETTINGS } from '../types';
+import { Plus, Trash2, ArrowLeft, Save, Star, Clock, Repeat, Lock, Unlock, ShieldCheck } from 'lucide-react';
+import { Game, Category, Question, GameSettings, DEFAULT_GAME_SETTINGS, ADMIN_OVERRIDE_PIN } from '../types';
 
 interface GameEditorProps {
   game: Game;
@@ -18,6 +18,12 @@ export const GameEditor: React.FC<GameEditorProps> = ({ game, onSave, onCancel }
     ...DEFAULT_GAME_SETTINGS,
     ...(game.settings || {}),
   });
+  const [activeSavedPin, setActiveSavedPin] = useState(game.pinCode || '');
+  const [pinInput, setPinInput] = useState('');
+  const [showRemovePinForm, setShowRemovePinForm] = useState(false);
+  const [removePinInput, setRemovePinInput] = useState('');
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [pinStatusMessage, setPinStatusMessage] = useState<string | null>(null);
 
   const handleAddCategory = () => {
     const newCat: Category = {
@@ -54,13 +60,39 @@ export const GameEditor: React.FC<GameEditorProps> = ({ game, onSave, onCancel }
     );
   };
 
+  const handleVerifyRemovePin = () => {
+    setPinError(null);
+    if (removePinInput === activeSavedPin || removePinInput === ADMIN_OVERRIDE_PIN) {
+      setActiveSavedPin('');
+      setPinInput('');
+      setRemovePinInput('');
+      setShowRemovePinForm(false);
+      setPinStatusMessage('Pincode removed. Click "Save Game" to apply.');
+    } else {
+      setPinError('Incorrect pincode. Enter the original 4-digit pincode or admin pincode.');
+    }
+  };
+
   const handleSaveGame = () => {
+    setPinError(null);
+    let finalPin: string | undefined = activeSavedPin || undefined;
+
+    if (!activeSavedPin) {
+      const cleaned = pinInput.trim();
+      if (cleaned.length > 0 && !/^\d{4}$/.test(cleaned)) {
+        setPinError('Pincode must be exactly 4 digits (or leave it blank for no lock).');
+        return;
+      }
+      finalPin = cleaned.length === 4 ? cleaned : undefined;
+    }
+
     const updated: Game = {
       ...game,
       title,
       description,
       categories,
       settings,
+      pinCode: finalPin,
       updatedAt: new Date().toISOString(),
     };
     onSave(updated);
@@ -89,6 +121,12 @@ export const GameEditor: React.FC<GameEditorProps> = ({ game, onSave, onCancel }
             Save Game
           </button>
         </div>
+
+        {pinError && (
+          <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs">
+            {pinError}
+          </div>
+        )}
 
         {/* General Info */}
         <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
@@ -202,6 +240,128 @@ export const GameEditor: React.FC<GameEditorProps> = ({ game, onSave, onCancel }
               </select>
             </div>
           </div>
+        </div>
+
+        {/* 4-Digit Pincode Protection */}
+        <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              {activeSavedPin ? (
+                <Lock className="w-5 h-5 text-amber-400" />
+              ) : (
+                <ShieldCheck className="w-5 h-5 text-amber-400" />
+              )}
+              <div>
+                <h2 className="text-lg font-bold text-white">Game Lock (4-Digit Pincode)</h2>
+                <p className="text-xs text-slate-400">
+                  Protect this custom game so others cannot easily edit or delete it.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {pinError && (
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs">
+              {pinError}
+            </div>
+          )}
+
+          {pinStatusMessage && (
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs">
+              {pinStatusMessage}
+            </div>
+          )}
+
+          {activeSavedPin ? (
+            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-sm text-amber-300 font-semibold">
+                  <Lock className="w-4 h-4" />
+                  This game is protected by a 4-digit pincode.
+                </div>
+                {!showRemovePinForm && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowRemovePinForm(true);
+                      setPinError(null);
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20 text-xs font-semibold transition flex items-center gap-1.5"
+                  >
+                    <Unlock className="w-3.5 h-3.5" />
+                    Remove Pincode
+                  </button>
+                )}
+              </div>
+
+              {showRemovePinForm && (
+                <div className="pt-2 border-t border-slate-800 space-y-2.5">
+                  <label className="block text-xs text-slate-400">
+                    Retype the original 4-digit pincode (or enter admin pincode) to remove protection:
+                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={4}
+                      value={removePinInput}
+                      onChange={(e) => {
+                        setRemovePinInput(e.target.value.replace(/\D/g, '').slice(0, 4));
+                        setPinError(null);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleVerifyRemovePin();
+                        }
+                      }}
+                      placeholder="4-digit PIN"
+                      className="w-40 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm font-mono tracking-widest focus:outline-none focus:border-amber-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleVerifyRemovePin}
+                      className="px-4 py-2 rounded-xl bg-red-500 hover:bg-red-400 text-white text-xs font-bold transition"
+                    >
+                      Confirm Remove
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowRemovePinForm(false);
+                        setRemovePinInput('');
+                        setPinError(null);
+                      }}
+                      className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="max-w-sm">
+              <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                Set 4-Digit Pincode (Optional)
+              </label>
+              <input
+                type="password"
+                inputMode="numeric"
+                maxLength={4}
+                value={pinInput}
+                onChange={(e) => {
+                  setPinInput(e.target.value.replace(/\D/g, '').slice(0, 4));
+                  setPinError(null);
+                }}
+                placeholder="Enter 4 digits (e.g. 1234)"
+                className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm font-mono tracking-widest focus:outline-none focus:border-amber-500"
+              />
+              <p className="text-[11px] text-slate-500 mt-1.5">
+                Leave blank for no lock. Once set, editing, deleting, or removing this lock requires the 4-digit pincode.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Categories & Questions */}

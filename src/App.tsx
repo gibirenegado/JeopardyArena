@@ -21,12 +21,13 @@ import { GameHistoryView } from './components/GameHistoryView';
 import { HelpCenter } from './components/HelpCenter';
 import { FinalResults } from './components/FinalResults';
 import { IntroVideoModal } from './components/IntroVideoModal';
+import { AIQuestionModal } from './components/AIQuestionModal';
 import confetti from 'canvas-confetti';
 
 export default function App() {
   const [currentView, setCurrentView] = useState<string>('landing');
-  const [games, setGames] = useState<Game[]>([]);
-  const [history, setHistory] = useState<GameHistoryRecord[]>([]);
+  const [games, setGames] = useState<Game[]>(() => getSavedGames());
+  const [history, setHistory] = useState<GameHistoryRecord[]>(() => getGameHistory());
   const [activeGame, setActiveGame] = useState<Game | null>(null);
   const [session, setSession] = useState<GameSession | null>(null);
   const [resultsSnapshot, setResultsSnapshot] = useState<GameSession | null>(null);
@@ -37,6 +38,7 @@ export default function App() {
   const [joining, setJoining] = useState(false);
   const [launchError, setLaunchError] = useState<string | null>(null);
   const [launchingGameId, setLaunchingGameId] = useState<string | null>(null);
+  const [showAIModal, setShowAIModal] = useState(false);
 
   const wsRef = useRef<WebSocket | null>(null);
   const hostTokenRef = useRef<string | null>(null);
@@ -162,9 +164,6 @@ export default function App() {
   }, [session]);
 
   useEffect(() => {
-    setGames(getSavedGames());
-    setHistory(getGameHistory());
-
     const urlParams = new URLSearchParams(window.location.search);
     const pinParam = urlParams.get('pin');
     const modeParam = urlParams.get('mode');
@@ -188,15 +187,11 @@ export default function App() {
   }, [connectWebSocket]);
 
   useEffect(() => {
-    if (games.length > 0) {
-      saveGames(games);
-    }
+    saveGames(games);
   }, [games]);
 
   useEffect(() => {
-    if (history.length > 0) {
-      saveGameHistory(history);
-    }
+    saveGameHistory(history);
   }, [history]);
 
   const sendHostAction = (payload: Record<string, unknown>) => {
@@ -394,6 +389,7 @@ export default function App() {
               setCurrentView('editor');
             }}
             onLaunchGame={handleLaunchGame}
+            onOpenAIGenerator={() => setShowAIModal(true)}
             launchingGameId={launchingGameId}
             launchError={launchError}
           />
@@ -471,6 +467,10 @@ export default function App() {
           <GameHistoryView
             history={history}
             onBack={() => setCurrentView('dashboard')}
+            onResetHistory={() => {
+              setHistory([]);
+              saveGameHistory([]);
+            }}
           />
         )}
 
@@ -485,6 +485,15 @@ export default function App() {
         <IntroVideoModal
           gameTitle={session.gameTitle}
           onClose={() => sendHostAction({ type: 'host:toggle_intro_video', show: false })}
+        />
+      )}
+
+      {showAIModal && (
+        <AIQuestionModal
+          onClose={() => setShowAIModal(false)}
+          onGameGenerated={(newGame) => {
+            setGames((prev) => [newGame, ...prev]);
+          }}
         />
       )}
     </div>

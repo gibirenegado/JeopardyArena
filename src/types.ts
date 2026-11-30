@@ -30,12 +30,15 @@ export interface Category {
   questions: Question[];
 }
 
+export const ADMIN_OVERRIDE_PIN = '9611';
+
 export interface Game {
   id: string;
   title: string;
   description: string;
   categories: Category[];
   settings?: GameSettings;
+  pinCode?: string;
   createdAt: string;
   updatedAt: string;
 }

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Sparkles, Loader2 } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { Sparkles, Loader2, Minus, Maximize2, X, CheckCircle2 } from 'lucide-react';
 import { Game } from '../types';
 import { getApiUrl } from '../utils/api';
 
@@ -15,7 +15,11 @@ export const AIQuestionModal: React.FC<AIQuestionModalProps> = ({ onClose, onGam
   const [difficulty, setDifficulty] = useState('Medium');
   const [answerInQuestionFormat, setAnswerInQuestionFormat] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [minimized, setMinimized] = useState(false);
+  const [completedTitle, setCompletedTitle] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const minimizedRef = useRef(minimized);
+  minimizedRef.current = minimized;
 
   const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,6 +27,7 @@ export const AIQuestionModal: React.FC<AIQuestionModalProps> = ({ onClose, onGam
 
     setLoading(true);
     setError(null);
+    setCompletedTitle(null);
 
     try {
       const res = await fetch(getApiUrl('/api/ai/generate-questions'), {
@@ -65,22 +70,95 @@ export const AIQuestionModal: React.FC<AIQuestionModalProps> = ({ onClose, onGam
       };
 
       onGameGenerated(newGame);
+      if (minimizedRef.current) {
+        setCompletedTitle(newGame.title);
+      } else {
+        onClose();
+      }
     } catch (err: any) {
       setError(err.message || 'Error generating questions');
+      setMinimized(false);
     } finally {
       setLoading(false);
     }
   };
 
+  if (minimized) {
+    return (
+      <div className="fixed bottom-4 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-2xl bg-slate-900 border border-amber-500/40 shadow-2xl p-3.5 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+            {loading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : completedTitle ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            ) : (
+              <Sparkles className="w-4 h-4" />
+            )}
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-white truncate">
+              {loading
+                ? 'Generating AI Questions...'
+                : completedTitle
+                ? 'AI Board Ready!'
+                : 'AI Question Generator'}
+            </p>
+            <p className="text-[11px] text-slate-400 truncate">
+              {completedTitle || (topic.trim() ? `Topic: ${topic}` : 'Minimized')}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            onClick={() => {
+              setCompletedTitle(null);
+              setMinimized(false);
+            }}
+            title="Restore"
+            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 transition"
+          >
+            <Maximize2 className="w-4 h-4" />
+          </button>
+          <button
+            onClick={onClose}
+            title="Close"
+            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-800 p-8 shadow-2xl space-y-6">
-        <div className="flex items-center justify-between">
+      <div className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-800 p-6 sm:p-8 shadow-2xl space-y-6">
+        <div className="flex items-center justify-between gap-3">
           <h3 className="text-xl font-bold text-white flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-amber-400" />
             AI Question Generator
           </h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-white">✕</button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setMinimized(true)}
+              title="Minimize"
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
+            >
+              <Minus className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              title="Close"
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {error && (

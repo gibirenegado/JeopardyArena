@@ -358,55 +358,90 @@ async function startServer() {
         - isDailyDouble (boolean, exactly 1 or 2 questions in the entire board should be true)
       `;
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents: prompt,
-        config: {
-          systemInstruction: 'You are an expert Jeopardy game producer and trivia writer. Return valid JSON matching the requested schema.',
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              gameTitle: { type: Type.STRING },
-              gameDescription: { type: Type.STRING },
-              categories: {
-                type: Type.ARRAY,
-                items: {
+      const modelsToTry = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+      let response: any = null;
+      let lastError: any = null;
+
+      for (const modelName of modelsToTry) {
+        let attempts = 0;
+        const maxAttempts = 2;
+        while (attempts < maxAttempts) {
+          try {
+            attempts++;
+            response = await ai.models.generateContent({
+              model: modelName,
+              contents: prompt,
+              config: {
+                systemInstruction: 'You are an expert Jeopardy game producer and trivia writer. Return valid JSON matching the requested schema.',
+                responseMimeType: 'application/json',
+                responseSchema: {
                   type: Type.OBJECT,
                   properties: {
-                    categoryName: { type: Type.STRING },
-                    questions: {
+                    gameTitle: { type: Type.STRING },
+                    gameDescription: { type: Type.STRING },
+                    categories: {
                       type: Type.ARRAY,
                       items: {
                         type: Type.OBJECT,
                         properties: {
-                          value: { type: Type.INTEGER },
-                          questionText: { type: Type.STRING },
-                          answer: { type: Type.STRING },
-                          explanation: { type: Type.STRING },
-                          type: { type: Type.STRING },
-                          options: {
+                          categoryName: { type: Type.STRING },
+                          questions: {
                             type: Type.ARRAY,
-                            items: { type: Type.STRING },
+                            items: {
+                              type: Type.OBJECT,
+                              properties: {
+                                value: { type: Type.INTEGER },
+                                questionText: { type: Type.STRING },
+                                answer: { type: Type.STRING },
+                                explanation: { type: Type.STRING },
+                                type: { type: Type.STRING },
+                                options: {
+                                  type: Type.ARRAY,
+                                  items: { type: Type.STRING },
+                                },
+                                isDailyDouble: { type: Type.BOOLEAN },
+                              },
+                              required: ['value', 'questionText', 'answer', 'type', 'isDailyDouble'],
+                            },
                           },
-                          isDailyDouble: { type: Type.BOOLEAN },
                         },
-                        required: ['value', 'questionText', 'answer', 'type', 'isDailyDouble'],
+                        required: ['categoryName', 'questions'],
                       },
                     },
                   },
-                  required: ['categoryName', 'questions'],
+                  required: ['gameTitle', 'categories'],
                 },
               },
-            },
-            required: ['gameTitle', 'categories'],
-          },
-        },
-      });
+            });
+            if (response && response.text) {
+              break;
+            }
+          } catch (err: any) {
+            lastError = err;
+            console.warn(`AI generation attempt ${attempts} with model ${modelName} failed:`, err?.message || err);
+            // If it is a transient error (503, 429, overload), wait 1s before retry
+            if (attempts < maxAttempts) {
+              await new Promise((r) => setTimeout(r, 1500));
+            }
+          }
+        }
+        if (response && response.text) {
+          break;
+        }
+      }
 
-      const textResult = response.text;
+      const textResult = response?.text;
       if (!textResult) {
-        throw new Error('No text returned from Gemini AI');
+        let friendlyMsg = lastError?.message || 'AI models are currently experiencing high demand. Please try again in a moment.';
+        try {
+          const parsedErr = JSON.parse(friendlyMsg);
+          if (parsedErr?.error?.message) {
+            friendlyMsg = parsedErr.error.message;
+          }
+        } catch {
+          // keep original message if not JSON
+        }
+        throw new Error(friendlyMsg);
       }
 
       const parsedData = JSON.parse(textResult);
