@@ -20,15 +20,15 @@ interface SceneInfo {
 const SCENES: SceneInfo[] = [
   {
     id: 0,
-    durationSec: 5,
+    durationSec: 8.5,
     badge: 'Welcome',
     title: 'Welcome to Jeopardy Arena!',
-    subtitle: 'Get ready for fast-paced trivia, real-time wireless buzzers, and Philippine Peso prizes.',
-    narration: 'Welcome to Jeopardy Arena! Get ready for fast-paced trivia and real-time wireless buzzers.',
+    subtitle: 'Get ready for fast-paced trivia, real-time wireless buzzers, and a chance to Claim Victory.',
+    narration: 'Welcome to Jeopardy Arena! Get ready for fast-paced trivia, real-time wireless buzzers, and a chance to claim victory.',
   },
   {
     id: 1,
-    durationSec: 6,
+    durationSec: 7.5,
     badge: 'Step 1 · Join',
     title: 'Scan the QR Code or Enter the 6-Digit PIN',
     subtitle: 'No app download or account needed. Enter your display name on your phone to join.',
@@ -36,7 +36,7 @@ const SCENES: SceneInfo[] = [
   },
   {
     id: 2,
-    durationSec: 6,
+    durationSec: 8.5,
     badge: 'Step 2 · Buzz In',
     title: 'Watch the Screen & Tap BUZZ!',
     subtitle: 'When the host activates the buzzers, tap BUZZ! as fast as you can — first tap wins the floor.',
@@ -44,7 +44,7 @@ const SCENES: SceneInfo[] = [
   },
   {
     id: 3,
-    durationSec: 6.5,
+    durationSec: 8,
     badge: 'Step 3 · Answer & Steal',
     title: 'Beat the Timer — or Steal the Points!',
     subtitle: 'Answer before time runs out. Missed answers open a Steal window for other players!',
@@ -52,7 +52,7 @@ const SCENES: SceneInfo[] = [
   },
   {
     id: 4,
-    durationSec: 6.5,
+    durationSec: 8.5,
     badge: 'Step 4 · Win',
     title: 'Climb the Live Scoreboard & Reach the Podium!',
     subtitle: 'Every correct answer earns you a step closer to victory. Top 3 players take the podium!',
@@ -70,6 +70,21 @@ function getSceneStartTime(sceneIndex: number): number {
   return acc;
 }
 
+function selectFemaleEnglishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
+  const femaleKeywords = [
+    'female', 'samantha', 'victoria', 'karen', 'moira', 'tessa', 'fiona',
+    'zira', 'hazel', 'susan', 'aria', 'jenny', 'ava', 'allison', 'serena',
+    'kate', 'libby', 'sonia', 'natasha', 'claire', 'ellen', 'joanna', 'salli',
+    'google us english', 'google uk english female',
+  ];
+  const englishVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
+  return (
+    englishVoices.find((v) => femaleKeywords.some((kw) => v.name.toLowerCase().includes(kw))) ||
+    voices.find((v) => femaleKeywords.some((kw) => v.name.toLowerCase().includes(kw))) ||
+    englishVoices[0]
+  );
+}
+
 export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({
   onClose,
   isProjector = false,
@@ -81,13 +96,21 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({
   const [voiceOverOn, setVoiceOverOn] = useState(true);
 
   const speechDoneRef = useRef(false);
+  const speechSeqRef = useRef(0);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const speakDelayRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastStartedSceneRef = useRef<number>(-1);
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+
   const voiceOverRef = useRef(voiceOverOn);
   const playingRef = useRef(playing);
   const sceneIndexRef = useRef(sceneIndex);
+  const sceneElapsedRef = useRef(sceneElapsed);
 
   voiceOverRef.current = voiceOverOn;
   playingRef.current = playing;
   sceneIndexRef.current = sceneIndex;
+  sceneElapsedRef.current = sceneElapsed;
 
   const activeScene = SCENES[sceneIndex] || SCENES[SCENES.length - 1];
   const totalElapsed = Math.min(
@@ -95,14 +118,37 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({
     getSceneStartTime(sceneIndex) + Math.min(sceneElapsed, activeScene.durationSec)
   );
 
+  // Preload speech synthesis voices (handles async voiceschanged in Chromium/Firefox)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const loadVoices = () => {
+      voicesRef.current = window.speechSynthesis.getVoices();
+    };
+    loadVoices();
+    window.speechSynthesis.addEventListener?.('voiceschanged', loadVoices);
+    return () => {
+      window.speechSynthesis.removeEventListener?.('voiceschanged', loadVoices);
+    };
+  }, []);
+
   const stopSpeech = useCallback(() => {
+    speechSeqRef.current += 1;
+    if (speakDelayRef.current) {
+      clearTimeout(speakDelayRef.current);
+      speakDelayRef.current = null;
+    }
+    if (utteranceRef.current) {
+      utteranceRef.current.onend = null;
+      utteranceRef.current.onerror = null;
+      utteranceRef.current = null;
+    }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
   }, []);
 
   const speakScene = useCallback(
-    (idx: number) => {
+    (idx: number, delayMs = 200) => {
       stopSpeech();
       const scene = SCENES[idx];
       if (!scene) return;
@@ -112,43 +158,44 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({
         return;
       }
 
+      const seq = speechSeqRef.current;
       speechDoneRef.current = false;
-      const utter = new SpeechSynthesisUtterance(scene.narration);
-      utter.rate = 1.0;
 
-      const voices = window.speechSynthesis.getVoices();
-      const femaleKeywords = [
-        'female', 'samantha', 'victoria', 'karen', 'moira', 'tessa', 'fiona',
-        'zira', 'hazel', 'susan', 'aria', 'jenny', 'ava', 'allison', 'serena',
-        'kate', 'libby', 'sonia', 'natasha', 'claire', 'ellen', 'joanna', 'salli',
-      ];
-      const englishVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
-      const femaleVoice =
-        englishVoices.find((v) =>
-          femaleKeywords.some((kw) => v.name.toLowerCase().includes(kw))
-        ) ||
-        voices.find((v) =>
-          femaleKeywords.some((kw) => v.name.toLowerCase().includes(kw))
-        ) ||
-        englishVoices[0];
+      speakDelayRef.current = setTimeout(() => {
+        speakDelayRef.current = null;
+        if (speechSeqRef.current !== seq || !playingRef.current || !voiceOverRef.current) {
+          return;
+        }
 
-      if (femaleVoice) {
-        utter.voice = femaleVoice;
-        utter.pitch = femaleKeywords.some((kw) => femaleVoice.name.toLowerCase().includes(kw))
-          ? 1.05
-          : 1.15;
-      } else {
-        utter.pitch = 1.15;
-      }
+        const utter = new SpeechSynthesisUtterance(scene.narration);
+        utter.rate = 1.0;
 
-      utter.onend = () => {
-        speechDoneRef.current = true;
-      };
-      utter.onerror = () => {
-        speechDoneRef.current = true;
-      };
+        const availableVoices =
+          voicesRef.current.length > 0 ? voicesRef.current : window.speechSynthesis.getVoices();
+        const femaleVoice = selectFemaleEnglishVoice(availableVoices);
 
-      window.speechSynthesis.speak(utter);
+        if (femaleVoice) {
+          utter.voice = femaleVoice;
+          utter.pitch = 1.05;
+        } else {
+          utter.pitch = 1.15;
+        }
+
+        utter.onend = () => {
+          if (speechSeqRef.current === seq) {
+            speechDoneRef.current = true;
+          }
+        };
+        utter.onerror = () => {
+          if (speechSeqRef.current === seq) {
+            speechDoneRef.current = true;
+          }
+        };
+
+        // Keep strong reference to avoid Chromium GC cutting off speech mid-sentence
+        utteranceRef.current = utter;
+        window.speechSynthesis.speak(utter);
+      }, delayMs);
     },
     [stopSpeech]
   );
@@ -161,41 +208,46 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({
     };
   }, [stopSpeech]);
 
-  // Trigger sound effect & voiceover whenever sceneIndex changes while playing
+  // Speak only when entering a new scene while playing (never re-starts on pause/resume)
   useEffect(() => {
     if (!playing) return;
+    if (lastStartedSceneRef.current === sceneIndex) return;
+
+    lastStartedSceneRef.current = sceneIndex;
     if (sceneIndex > 0) {
       soundManager.playBuzzer();
     }
-    speakScene(sceneIndex);
+    speakScene(sceneIndex, sceneIndex > 0 ? 250 : 180);
   }, [sceneIndex, playing, speakScene]);
 
-  // Synchronized playback clock: waits for both minimum scene duration AND voiceover completion
+  // Synchronized playback clock: waits for both scene duration AND voiceover completion
   useEffect(() => {
     if (!playing) return;
 
     const interval = setInterval(() => {
-      setSceneElapsed((prev) => {
-        const next = Number((prev + 0.1).toFixed(1));
-        const current = SCENES[sceneIndexRef.current];
-        if (!current) return prev;
+      const current = SCENES[sceneIndexRef.current];
+      if (!current) return;
 
-        const minDurationMet = next >= current.durationSec;
-        const safetyTimeoutMet = next >= current.durationSec + 3.5;
-        const speechReady = !voiceOverRef.current || speechDoneRef.current || safetyTimeoutMet;
+      const next = Number((sceneElapsedRef.current + 0.1).toFixed(1));
+      const minDurationMet = next >= current.durationSec;
+      const safetyTimeoutMet = next >= current.durationSec + 8;
+      const speechReady = !voiceOverRef.current || speechDoneRef.current || safetyTimeoutMet;
 
-        if (minDurationMet && speechReady) {
-          if (sceneIndexRef.current + 1 < SCENES.length) {
-            setSceneIndex(sceneIndexRef.current + 1);
-            return 0;
-          } else {
-            setPlaying(false);
-            soundManager.playVictoryFanfare();
-            return current.durationSec;
-          }
+      if (minDurationMet && speechReady) {
+        if (sceneIndexRef.current + 1 < SCENES.length) {
+          sceneElapsedRef.current = 0;
+          setSceneElapsed(0);
+          setSceneIndex(sceneIndexRef.current + 1);
+        } else {
+          sceneElapsedRef.current = current.durationSec;
+          setSceneElapsed(current.durationSec);
+          setPlaying(false);
+          soundManager.playVictoryFanfare();
         }
-        return next;
-      });
+      } else {
+        sceneElapsedRef.current = next;
+        setSceneElapsed(next);
+      }
     }, 100);
 
     return () => clearInterval(interval);
@@ -210,6 +262,8 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({
     } else {
       // If finished at end, restart from beginning
       if (sceneIndex === SCENES.length - 1 && sceneElapsed >= activeScene.durationSec) {
+        lastStartedSceneRef.current = -1;
+        sceneElapsedRef.current = 0;
         setSceneIndex(0);
         setSceneElapsed(0);
         setPlaying(true);
@@ -219,12 +273,16 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({
       setPlaying(true);
       if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.paused) {
         window.speechSynthesis.resume();
+      } else if (voiceOverRef.current && !speechDoneRef.current && !utteranceRef.current) {
+        speakScene(sceneIndex, 80);
       }
     }
   };
 
   const handleRestart = () => {
     stopSpeech();
+    lastStartedSceneRef.current = -1;
+    sceneElapsedRef.current = 0;
     setSceneIndex(0);
     setSceneElapsed(0);
     setPlaying(true);
@@ -234,11 +292,10 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({
   const handleJumpToScene = (idx: number) => {
     if (isProjector) return;
     stopSpeech();
+    lastStartedSceneRef.current = -1;
+    sceneElapsedRef.current = 0;
     setSceneIndex(idx);
     setSceneElapsed(0);
-    if (playing) {
-      speakScene(idx);
-    }
   };
 
   const handleToggleVoiceOver = () => {
@@ -249,7 +306,7 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({
       stopSpeech();
       speechDoneRef.current = true;
     } else if (playing) {
-      speakScene(sceneIndex);
+      speakScene(sceneIndex, 80);
     }
   };
 
@@ -376,9 +433,11 @@ export const IntroVideoModal: React.FC<IntroVideoModalProps> = ({
               for (let i = 0; i < SCENES.length; i++) {
                 if (targetSec < acc + SCENES[i].durationSec || i === SCENES.length - 1) {
                   stopSpeech();
+                  const offset = Number(Math.max(0, targetSec - acc).toFixed(1));
+                  lastStartedSceneRef.current = -1;
+                  sceneElapsedRef.current = offset;
                   setSceneIndex(i);
-                  setSceneElapsed(Number(Math.max(0, targetSec - acc).toFixed(1)));
-                  if (playing) speakScene(i);
+                  setSceneElapsed(offset);
                   break;
                 }
                 acc += SCENES[i].durationSec;

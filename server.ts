@@ -275,6 +275,9 @@ async function startServer() {
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
+  if (process.env.APP_URL && !rawCorsOrigins.includes('*')) {
+    rawCorsOrigins.push(process.env.APP_URL.trim().replace(/\/+$/, ''));
+  }
 
   app.use((req, res, next) => {
     const requestOrigin = req.headers.origin;
